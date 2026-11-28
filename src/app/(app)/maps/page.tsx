@@ -99,7 +99,7 @@ export default async function MapsPage() {
                       <th className="px-3 py-2 font-medium">Remarks</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-line">
                     {locationRows.map(({ engineer, latest, active }) => (
                       <tr key={engineer.EngineerID} className="align-top">
                         <td className="px-3 py-3">

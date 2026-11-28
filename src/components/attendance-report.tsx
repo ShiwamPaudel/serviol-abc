@@ -71,11 +71,11 @@ function eventDescription(event: AttendanceEvent) {
 }
 
 function actionClass(value: string) {
-  if (value.toLowerCase() === "accepted") return "bg-raised text-fg-3 ring-sky-100";
-  if (value.toLowerCase() === "closed") return "bg-emerald-50 text-emerald-700 ring-emerald-100";
-  if (value === "In") return "bg-emerald-50 text-emerald-700 ring-emerald-100";
-  if (value === "Out") return "bg-amber-50 text-amber-700 ring-amber-100";
-  return "bg-raised text-fg-2 ring-slate-100";
+  if (value.toLowerCase() === "accepted") return "bg-accent-soft text-accent ring-accent/20";
+  if (value.toLowerCase() === "closed") return "bg-positive/10 text-positive ring-positive/20";
+  if (value === "In") return "bg-positive/10 text-positive ring-positive/20";
+  if (value === "Out") return "bg-warning/10 text-warning ring-warning/20";
+  return "bg-raised text-fg-2 ring-line";
 }
 
 function ActionText({ children }: { children: string }) {

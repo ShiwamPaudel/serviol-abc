@@ -23,14 +23,14 @@ export function SignaturePad({ onChange, disabled }: { onChange: (dataUrl: strin
 
   return (
     <div>
-      <div className="relative overflow-hidden rounded-lg border border-line-strong bg-surface">
+      <div className="relative overflow-hidden rounded-lg border border-line-strong bg-white">
         <SignatureCanvas
           ref={ref}
           penColor="#111827"
           onEnd={exportSignature}
           canvasProps={{ className: `block h-40 w-full touch-none ${disabled ? "pointer-events-none opacity-60" : ""}`, "aria-label": "Signature area" }}
         />
-        <span className="pointer-events-none absolute inset-x-4 bottom-8 border-t border-dashed border-line-strong" aria-hidden />
+        <span className="pointer-events-none absolute inset-x-4 bottom-8 border-t border-dashed border-slate-300" aria-hidden />
       </div>
       <div className="mt-1.5 flex items-center justify-between text-xs text-fg-3">
         <span>Sign above the line</span>

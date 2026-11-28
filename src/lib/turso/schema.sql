@@ -257,6 +257,7 @@ CREATE TABLE IF NOT EXISTS service_center_tasks (
 
 CREATE TABLE IF NOT EXISTS service_reports (
   ReportID TEXT PRIMARY KEY,
+  ReportNo TEXT NOT NULL DEFAULT '',
   TicketID TEXT NOT NULL DEFAULT '',
   CustomerID TEXT NOT NULL DEFAULT '',
   InstallationID TEXT NOT NULL DEFAULT '',
@@ -268,11 +269,33 @@ CREATE TABLE IF NOT EXISTS service_reports (
   CustomerName TEXT NOT NULL DEFAULT '',
   CustomerDesignation TEXT NOT NULL DEFAULT '',
   CustomerSignature TEXT NOT NULL DEFAULT '',
+  Method TEXT NOT NULL DEFAULT '',
+  EngineerSignature TEXT NOT NULL DEFAULT '',
+  Details TEXT NOT NULL DEFAULT '',
   EmailTo TEXT NOT NULL DEFAULT '',
   EmailStatus TEXT NOT NULL DEFAULT '',
   EmailError TEXT NOT NULL DEFAULT '',
   EmailSentAt TEXT NOT NULL DEFAULT '',
   CreatedAt TEXT NOT NULL DEFAULT ''
+);
+
+-- Photos or PDFs of a paper service report (Method = 'Upload'). Content is base64 split into chunks.
+CREATE TABLE IF NOT EXISTS service_report_files (
+  FileID TEXT PRIMARY KEY,
+  ReportID TEXT NOT NULL DEFAULT '',
+  TicketID TEXT NOT NULL DEFAULT '',
+  FileName TEXT NOT NULL DEFAULT '',
+  MimeType TEXT NOT NULL DEFAULT '',
+  Size TEXT NOT NULL DEFAULT '',
+  ChunkCount TEXT NOT NULL DEFAULT '',
+  CreatedAt TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS service_report_file_chunks (
+  ChunkID TEXT PRIMARY KEY,
+  FileID TEXT NOT NULL DEFAULT '',
+  ChunkIndex TEXT NOT NULL DEFAULT '',
+  Data TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS followups (
@@ -340,6 +363,9 @@ CREATE INDEX IF NOT EXISTS idx_service_center_tasks_movement ON service_center_t
 CREATE INDEX IF NOT EXISTS idx_service_center_tasks_engineer ON service_center_tasks (EngineerID);
 CREATE INDEX IF NOT EXISTS idx_service_center_tasks_status ON service_center_tasks (Status);
 CREATE INDEX IF NOT EXISTS idx_service_reports_ticket ON service_reports (TicketID);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_service_reports_no ON service_reports (ReportNo) WHERE ReportNo <> '';
+CREATE INDEX IF NOT EXISTS idx_report_files_ticket ON service_report_files (TicketID);
+CREATE INDEX IF NOT EXISTS idx_report_file_chunks_file ON service_report_file_chunks (FileID);
 CREATE INDEX IF NOT EXISTS idx_followups_status ON followups (Status);
 CREATE INDEX IF NOT EXISTS idx_followups_ticket ON followups (TicketID);
 CREATE INDEX IF NOT EXISTS idx_sms_logs_created ON sms_logs (CreatedAt);

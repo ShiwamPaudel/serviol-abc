@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { deviceStatuses } from "@/lib/constants";
 import { canViewAll, isAdmin } from "@/lib/permissions";
+import { sanitizeReportDetails } from "@/lib/report-details";
 import { serviceReportFilename } from "@/lib/service-report-pdf";
-import { afterTicketClosed, buildServiceReportPdf, emailServiceReport } from "@/lib/ticket-lifecycle";
+import { reportMethods } from "@/lib/settings";
+import { buildServiceReportPdf, closeTicketWithReport } from "@/lib/ticket-lifecycle";
 import { dataService } from "@/lib/turso/service";
-import { compactId, todayKey } from "@/lib/utils";
+import { compactId } from "@/lib/utils";
 import type { DeviceStatus, ServiceReport } from "@/types/service";
 
 export const runtime = "nodejs";
@@ -27,6 +29,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ tic
     return NextResponse.json({ error: "Only the assigned engineer or an admin can create this report" }, { status: 403 });
   }
   if (ticket.TicketStatus === "Closed") return NextResponse.json({ error: "This ticket is already closed" }, { status: 400 });
+  if (!(await reportMethods()).digital) {
+    return NextResponse.json({ error: "Digital service reports are turned off in Settings. Upload the report instead." }, { status: 400 });
+  }
   if (await dataService.serviceReportForTicket(ticketId)) {
     return NextResponse.json({ error: "A service report already exists for this ticket" }, { status: 409 });
   }
@@ -36,60 +41,49 @@ export async function POST(request: Request, { params }: { params: Promise<{ tic
   const deviceStatus = text(body.DeviceStatus, 40) as DeviceStatus;
   const customerName = text(body.CustomerName, 120);
   const signature = String(body.CustomerSignature ?? "");
+  const engineerSignature = String(body.EngineerSignature ?? "");
+  const details = sanitizeReportDetails(body.Details);
+  const isSignature = (value: string) => value.startsWith("data:image/png;base64,") && value.length <= MAX_SIGNATURE_LENGTH;
 
   if (workDone.length < 3) return NextResponse.json({ error: "Describe the work done" }, { status: 400 });
-  if (!deviceStatuses.includes(deviceStatus)) return NextResponse.json({ error: "Choose the device status" }, { status: 400 });
+  if (!deviceStatuses.includes(deviceStatus)) return NextResponse.json({ error: "Choose the condition after service" }, { status: 400 });
+  if (deviceStatus === "Others" && !details.conditionOther) return NextResponse.json({ error: "Describe the condition after service" }, { status: 400 });
+  if (!isSignature(engineerSignature)) return NextResponse.json({ error: "The engineer's signature is required" }, { status: 400 });
   if (!customerName) return NextResponse.json({ error: "Customer name is required" }, { status: 400 });
-  if (!signature.startsWith("data:image/png;base64,") || signature.length > MAX_SIGNATURE_LENGTH) {
-    return NextResponse.json({ error: "Customer signature is required" }, { status: 400 });
-  }
+  if (!isSignature(signature)) return NextResponse.json({ error: "Customer signature is required" }, { status: 400 });
 
   const engineers = await dataService.engineers();
   const engineer = engineers.find((item) => item.EngineerID === ticket.AssignedEngineer);
-  const now = new Date().toISOString();
   const report: ServiceReport = {
     ReportID: compactId("SR"),
+    ReportNo: "",
     TicketID: ticket.TicketID,
     CustomerID: ticket.CustomerID,
     InstallationID: ticket.InstallationID || ticket.MachineID,
     EngineerID: ticket.AssignedEngineer,
     EngineerName: engineer?.EngineerName || session.user.name || "",
     WorkDone: workDone,
-    PartsReplaced: text(body.PartsReplaced, 500),
+    PartsReplaced: details.parts.map((part) => part.name).join(", ").slice(0, 500),
     DeviceStatus: deviceStatus,
     CustomerName: customerName,
     CustomerDesignation: text(body.CustomerDesignation, 120),
     CustomerSignature: signature,
+    Method: "Digital",
+    EngineerSignature: engineerSignature,
+    Details: JSON.stringify(details),
     EmailTo: "",
     EmailStatus: "",
     EmailError: "",
     EmailSentAt: "",
-    CreatedAt: now,
+    CreatedAt: new Date().toISOString(),
   };
-  await dataService.createServiceReport(report);
-
-  const remarks = text(body.EngineerRemarks, 1000);
-  const closed = await dataService.updateTicket(ticketId, {
-    TicketStatus: "Closed",
-    CompletionDate: todayKey(),
-    Resolution: workDone,
-    ...(remarks ? { EngineerRemarks: remarks } : {}),
-  });
-  await dataService.createTicketLog({
-    LogID: compactId("LOG"),
-    TicketID: ticketId,
-    UpdatedBy: session.user.name ?? "Engineer",
-    UpdateDate: now,
-    Status: "Closed",
-    Remarks: `Service report ${report.ReportID} created. Device: ${deviceStatus}.`,
-    AttachmentURL: "",
-    Latitude: closed.Latitude,
-    Longitude: closed.Longitude,
-  });
-  await afterTicketClosed(closed, { name: session.user.name ?? "Engineer", role: session.user.role });
-  const email = await emailServiceReport(report, closed);
-
-  return NextResponse.json({ reportId: report.ReportID, email }, { status: 201 });
+  const { email } = await closeTicketWithReport(
+    report,
+    ticket,
+    { name: session.user.name ?? "Engineer", role: session.user.role },
+    { remarks: text(body.EngineerRemarks, 1000), resolution: workDone, logRemarks: `Service report ${report.ReportID} created. Device: ${deviceStatus}.` },
+  );
+  return NextResponse.json({ reportId: report.ReportID, reportNo: report.ReportNo, email }, { status: 201 });
 }
 
 /** Downloads the report PDF. */
@@ -106,6 +100,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
 
   const report = await dataService.serviceReportForTicket(ticketId);
   if (!report) return NextResponse.json({ error: "No service report for this ticket" }, { status: 404 });
+  if (report.Method === "Upload") return NextResponse.json({ error: "This report was uploaded as files. Open them from the ticket." }, { status: 404 });
 
   const { pdf } = await buildServiceReportPdf(report, ticket);
   return new Response(new Uint8Array(pdf), {

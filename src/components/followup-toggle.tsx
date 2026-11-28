@@ -39,7 +39,7 @@ export function FollowupToggle({ followupId, done, canEdit }: { followupId: stri
       onClick={toggle}
       className={cn(
         "inline-flex h-8 items-center gap-2 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 disabled:cursor-default",
-        value ? "border-positive/25 bg-positive/10 text-[#15803d]" : "border-line-strong bg-surface text-fg-2",
+        value ? "border-positive/25 bg-positive/10 text-positive" : "border-line-strong bg-surface text-fg-2",
         canEdit && !saving && (value ? "hover:bg-positive/15" : "hover:bg-raised"),
       )}
     >

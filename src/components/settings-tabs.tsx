@@ -5,9 +5,12 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const settingsTabs = [
+  ["organization", "Organization"],
+  ["reports", "Service reports"],
   ["sms", "SMS alerts"],
   ["email", "Email"],
   ["calendar", "Calendar"],
+  ["appearance", "Appearance"],
   ["accounts", "Accounts"],
   ["institutions", "Institutions"],
   ["models", "Device models"],

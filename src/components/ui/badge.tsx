@@ -7,9 +7,9 @@ const badgeVariants = cva("inline-flex items-center gap-1.5 whitespace-nowrap ro
     variant: {
       default: "bg-brand/10 text-brand",
       blue: "bg-brand/8 text-brand",
-      green: "bg-positive/10 text-[#15803d]",
+      green: "bg-positive/10 text-positive",
       amber: "bg-amber-500/12 text-warning",
-      rose: "bg-negative/10 text-[#b91c1c]",
+      rose: "bg-negative/10 text-negative",
       slate: "bg-raised text-fg-2",
     },
   },

@@ -152,11 +152,11 @@ export default async function DashboardPage() {
             <CardTitle>Tickets, last 14 days</CardTitle>
             <div className="flex items-center gap-4 text-xs text-fg-3">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-3 rounded-full bg-brand" aria-hidden />
+                <span className="h-0.5 w-3 rounded-full bg-[var(--chart-1)]" aria-hidden />
                 Opened
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-3 rounded-full bg-signal" aria-hidden />
+                <span className="h-0.5 w-3 rounded-full bg-[var(--chart-2)]" aria-hidden />
                 Closed
               </span>
             </div>

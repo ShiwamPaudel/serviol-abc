@@ -319,10 +319,33 @@ export type ServiceCenterTask = {
   ClosedRemarks: string;
 };
 
-export type DeviceStatus = "Working" | "Partially working" | "Not working";
+/** Condition of the instrument after service. The last three values are from reports saved before the new form. */
+export type DeviceStatus =
+  | "Working satisfactorily"
+  | "Further action required"
+  | "Referred to workshop"
+  | "Others"
+  | "Working"
+  | "Partially working"
+  | "Not working";
+
+export type ServiceReportMethod = "Digital" | "Upload";
+
+export type ServiceReportFile = {
+  FileID: string;
+  ReportID: string;
+  TicketID: string;
+  FileName: string;
+  MimeType: string;
+  Size: string;
+  ChunkCount: string;
+  CreatedAt: string;
+};
 
 export type ServiceReport = {
   ReportID: string;
+  /** Sequential number shown on the report ("00012"). Assigned when the report is saved. */
+  ReportNo: string;
   TicketID: string;
   CustomerID: string;
   InstallationID: string;
@@ -334,6 +357,11 @@ export type ServiceReport = {
   CustomerName: string;
   CustomerDesignation: string;
   CustomerSignature: string;
+  /** "Digital" = filled and signed in the app; "Upload" = photos or PDF of a paper report. */
+  Method: ServiceReportMethod | "";
+  EngineerSignature: string;
+  /** JSON of ServiceReportDetails (src/lib/report-details.ts). Empty for uploaded reports. */
+  Details: string;
   EmailTo: string;
   EmailStatus: "Sent" | "Failed" | "Skipped" | "";
   EmailError: string;

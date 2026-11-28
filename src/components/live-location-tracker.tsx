@@ -73,7 +73,7 @@ export function LiveLocationTracker({ engineerId }: { engineerId?: string }) {
               type="button"
               onClick={() => setLocationStatus(status)}
               className={cn(
-                "h-8 min-w-14 rounded px-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500",
+                "h-8 min-w-14 rounded px-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent0",
                 locationStatus === status ? "bg-brand text-white" : "text-fg-2 hover:bg-surface hover:text-fg",
               )}
               aria-pressed={locationStatus === status}

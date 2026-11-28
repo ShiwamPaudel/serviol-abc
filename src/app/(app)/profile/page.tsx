@@ -4,6 +4,7 @@ import { LocationPermissionCard } from "@/components/location-permission-card";
 import { PageHeader } from "@/components/page";
 import { ProfileForm } from "@/components/profile-form";
 import { PushNotificationToggle } from "@/components/push-notification-toggle";
+import { ThemeChoice } from "@/components/theme-choice";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata = { title: "Profile" };
@@ -31,6 +32,14 @@ export default async function ProfilePage() {
           <CardContent className="flex flex-col gap-4">
             <PushNotificationToggle />
             {session.user.role === "Engineer" ? <LocationPermissionCard /> : null}
+          </CardContent>
+        </Card>
+        <Card className="xl:col-span-2">
+          <CardHeader>
+            <CardTitle>Appearance</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ThemeChoice />
           </CardContent>
         </Card>
       </div>

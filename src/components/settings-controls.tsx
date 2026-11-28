@@ -31,7 +31,7 @@ export function Switch({ checked, disabled, onChange, label }: { checked: boolea
       onClick={() => onChange(!checked)}
       className={cn(
         "relative h-6 w-10 shrink-0 rounded-full transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
-        checked ? "bg-brand" : "bg-fg-3/35",
+        checked ? "bg-brand" : "bg-fg-3/40",
       )}
     >
       <span className={cn("absolute left-0 top-1 size-4 rounded-full bg-white transition-transform duration-150 ease-out", checked ? "translate-x-5" : "translate-x-1")} />
@@ -303,5 +303,61 @@ export function CalendarChoice({
         );
       })}
     </div>
+  );
+}
+
+type Organization = { name: string; address: string; phone: string; servicePhone: string; email: string; website: string };
+
+const organizationFields: { key: keyof Organization; label: string; placeholder?: string; wide?: boolean; type?: string }[] = [
+  { key: "name", label: "Organization name", wide: true },
+  { key: "address", label: "Address", placeholder: "Street, city", wide: true },
+  { key: "phone", label: "Phone", placeholder: "01-XXXXXXX" },
+  { key: "servicePhone", label: "Service hotline", placeholder: "Shown under the technical person" },
+  { key: "email", label: "Email", type: "email" },
+  { key: "website", label: "Website", placeholder: "www.example.com" },
+];
+
+export function OrganizationForm({ initial, canEdit }: { initial: Organization; canEdit: boolean }) {
+  const router = useRouter();
+  const [values, setValues] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const changed = organizationFields.some((field) => values[field.key].trim() !== initial[field.key]);
+
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await send("/api/settings/organization", "PUT", values);
+      toast.success("Organization details saved");
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
+      {organizationFields.map((field) => (
+        <label key={field.key} className={cn("flex flex-col gap-1.5", field.wide && "sm:col-span-2")}>
+          <span className="text-sm font-medium text-fg-2">{field.label}</span>
+          <Input
+            type={field.type ?? "text"}
+            value={values[field.key]}
+            onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}
+            placeholder={field.placeholder}
+            required={field.key === "name"}
+            disabled={!canEdit || saving}
+            maxLength={field.key === "address" ? 200 : 120}
+          />
+        </label>
+      ))}
+      {canEdit ? (
+        <div className="flex justify-end sm:col-span-2">
+          <Button disabled={saving || !changed}>{saving ? "Saving" : "Save"}</Button>
+        </div>
+      ) : null}
+    </form>
   );
 }

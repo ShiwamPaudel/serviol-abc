@@ -156,7 +156,7 @@ export function PushNotificationToggle() {
           </Button>
         </div>
       </div>
-      {!supported && supportMessage ? <p className="mt-3 text-sm text-amber-700">{supportMessage}</p> : null}
+      {!supported && supportMessage ? <p className="mt-3 text-sm text-warning">{supportMessage}</p> : null}
     </div>
   );
 }

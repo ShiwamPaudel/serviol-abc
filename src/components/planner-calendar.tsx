@@ -415,7 +415,7 @@ export function PlannerCalendar({
           <CardContent>
             <div className="grid grid-cols-7 border-l border-t border-line text-center text-xs font-medium text-fg-3">
               {weekDays.map((day, index) => (
-                <div key={day} className={cn("border-b border-r border-line bg-raised px-2 py-2", (index === 0 || index === 6) && "bg-rose-50/70 text-rose-700")}>
+                <div key={day} className={cn("border-b border-r border-line bg-raised px-2 py-2", (index === 0 || index === 6) && "bg-negative/10 text-negative")}>
                   {day}
                 </div>
               ))}
@@ -433,9 +433,9 @@ export function PlannerCalendar({
                     onClick={() => setSelectedDate(key)}
                     className={cn(
                       "min-h-28 border-b border-r border-line bg-surface p-2 text-left align-top transition-colors hover:bg-raised",
-                      isWeekend && "bg-rose-50/30 hover:bg-rose-50/50",
+                      isWeekend && "bg-negative/[0.04] hover:bg-negative/10",
                       !isCurrentMonth && "bg-raised text-fg-3",
-                      isSelected && "ring-2 ring-inset ring-sky-400",
+                      isSelected && "ring-2 ring-inset ring-accent",
                     )}
                   >
                     <span className="flex items-baseline justify-between gap-1">

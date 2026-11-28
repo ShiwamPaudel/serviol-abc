@@ -41,10 +41,20 @@ Dates are stored as AD `YYYY-MM-DD` always. Display follows Settings > Calendar 
 ## Workflows
 
 - **Closing a ticket.** Report-required service types (everything except General Visit and Breakdown (On-call
-  Addressed)) close only by submitting the digital service report: `POST /api/tickets/[id]/report`. It stores
-  the report and signature, closes the ticket, then runs `afterTicketClosed` in `src/lib/ticket-lifecycle.ts`
-  (PMS completion, follow-up row, admin push) and emails the PDF to the institution's emails. The outcome is kept
-  on the report; admins can re-send it.
+  Addressed)) close only with a service report. Settings > Service reports switches two methods on or off
+  (`reportMethods()`; at least one always stays on):
+  - Digital: `POST /api/tickets/[id]/report`. The form is `src/components/service-report-form.tsx`, with both
+    signatures; structured fields go in `service_reports.Details` as JSON (`src/lib/report-details.ts`).
+  - Upload: `POST /api/tickets/[id]/report/upload` (multipart; photos compressed in the browser; 8 files and 4 MB
+    total, the Vercel body limit). Files are stored in Turso as base64 chunks (`service_report_files`,
+    `service_report_file_chunks`) and served at `/api/tickets/[id]/report/files/[fileId]`. To move to object storage,
+    change only `createReportFile`, `reportFiles` and `reportFileContent` in `src/lib/turso/service.ts`.
+  - Both go through `closeTicketWithReport` in `src/lib/ticket-lifecycle.ts`: number assigned, ticket closed, logged,
+    `afterTicketClosed` run, and the PDF or uploaded files emailed. Admins can re-send the email.
+- **Report numbers** (`ReportNo`, shown as "00012") come from the `report.lastNo` counter in `app_settings`, which
+  only increases, so deleted reports never free a number. A unique index guards against duplicates.
+- **Report PDF** (`src/lib/service-report-pdf.ts`) is a bordered A4 form headed by Settings > Organization
+  (`orgDetails()`). A typical report fits on one page; long text flows onto page 2.
 - **SMS** (`src/lib/sms.ts`). A breakdown ticket created (ticket POST or planner) and a PMS ticket auto-created
   on its due date (cron) each send one SMS, if Settings > SMS is on and that event is on. Every attempt is logged
   in `sms_logs`.
@@ -64,6 +74,17 @@ Dates are stored as AD `YYYY-MM-DD` always. Display follows Settings > Calendar 
   them. Departments come from `src/lib/departments.ts` through `<DepartmentField>`; choosing "Others" asks for a typed name.
 - Settings is one route per tab under `src/app/(app)/settings/*`, sharing `layout.tsx` and `access.ts`.
 - `EMAIL_TEST_TO` redirects every email to one address (Resend's sandbox only delivers to the account owner).
+
+## Theme
+
+- The colour tokens are CSS variables in `src/app/globals.css`, with `:root` for light and `[data-theme="dark"]` for
+  dark, mapped into Tailwind through `@theme inline`. Use only the token classes (`bg-surface`, `text-fg-2`,
+  `bg-brand`, `text-on-brand`, `bg-sidebar`...), never fixed palette colours. For one-off styling, use the `dark:`
+  variant (it is tied to `data-theme`).
+- The theme is per device (localStorage `serviol-theme`: light, dark or system). `themeBootScript` in `src/lib/theme.ts`
+  sets it in `<head>` before paint. The picker is `<ThemeChoice>`, in Settings > Appearance and on Profile.
+- The sidebar is always navy with `serviol-logo-white.png`. Elsewhere, the colour logo shows in light mode and the
+  white one in dark mode. Signature pads stay white in both themes, because the ink is dark.
 
 ## Known limits
 

@@ -21,6 +21,12 @@ npm run dev
 3. Email: verify your domain in Resend and set `EMAIL_FROM` to an address on it. The shared `onboarding@resend.dev` sender only delivers to the Resend account owner. Until then, set `EMAIL_TEST_TO` to that owner address: every email goes there, with the intended recipients in the subject.
 4. SMS: Aakash only accepts requests from whitelisted IPs. Vercel functions do not have a fixed IP, so use Vercel Static IPs or a small proxy with a fixed IP and point `AAKASH_SMS_URL` at it.
 
+## Service reports
+
+Settings > Service reports controls how engineers close tickets. They can fill and sign a digital report in the
+app, upload photos or a PDF of the paper report, or use either one if both are on. Every report gets a sequential
+number. Fill in Settings > Organization: it is printed at the top of each report.
+
 ## Calendar
 
 Settings > Calendar switches every date between English (AD) and Nepali (BS). This covers screens, date pickers,

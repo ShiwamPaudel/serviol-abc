@@ -19,7 +19,7 @@ export function SidebarNav({ role }: { role?: UserRole }) {
         if (!groupItems.length) return null;
         return (
           <div key={group} className="mt-6 first:mt-2">
-            <p className="mb-2 px-3 text-xs text-fg-3">{group}</p>
+            <p className="mb-2 px-3 text-xs font-medium uppercase tracking-wide text-sidebar-muted/80">{group}</p>
             <ul className="flex flex-col gap-0.5">
               {groupItems.map((item) => {
                 const active = isActivePath(pathname, item.href);
@@ -30,11 +30,11 @@ export function SidebarNav({ role }: { role?: UserRole }) {
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "relative flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-150",
-                        active ? "bg-raised font-medium text-fg" : "text-fg-2 hover:bg-raised/70 hover:text-fg",
+                        active ? "bg-sidebar-active font-medium text-white" : "text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-fg",
                       )}
                     >
                       {active ? <span className="absolute left-0 top-2 h-5 w-0.5 rounded-full bg-signal" aria-hidden /> : null}
-                      <item.icon className={cn("size-4 shrink-0", active ? "text-fg" : "text-fg-3")} strokeWidth={1.75} />
+                      <item.icon className={cn("size-4 shrink-0", active ? "text-signal" : "text-sidebar-muted")} strokeWidth={1.75} />
                       {item.label}
                     </Link>
                   </li>

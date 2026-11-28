@@ -183,7 +183,7 @@ export function GoogleMapView({ points, height = 420 }: { points: MapPoint[]; he
             </p>
           </div>
         </div>
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-line">
           {points.map((point) => (
             <div key={point.id} className="p-3 text-sm">
               <p className="font-medium text-fg">{point.title}</p>

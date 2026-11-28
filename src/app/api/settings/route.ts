@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { isAdmin } from "@/lib/permissions";
 import { setCalendarMode } from "@/lib/calendar-mode";
-import { isSettingKey, settingKeys } from "@/lib/settings";
+import { isSettingKey, reportMethods, settingKeys } from "@/lib/settings";
 import { dataService } from "@/lib/turso/service";
 
 export async function PATCH(request: Request) {
@@ -13,6 +13,12 @@ export async function PATCH(request: Request) {
   const body = (await request.json()) as { key?: string; value?: boolean };
   if (!body.key || !isSettingKey(body.key) || typeof body.value !== "boolean") {
     return NextResponse.json({ error: "Unknown setting" }, { status: 400 });
+  }
+
+  if (body.value === false && (body.key === settingKeys.reportDigital || body.key === settingKeys.reportUpload)) {
+    const methods = await reportMethods();
+    const otherOn = body.key === settingKeys.reportDigital ? methods.upload : methods.digital;
+    if (!otherOn) return NextResponse.json({ error: "Keep at least one way to submit service reports" }, { status: 400 });
   }
 
   await dataService.saveSetting(body.key, String(body.value), session.user.name ?? session.user.email ?? "Admin");

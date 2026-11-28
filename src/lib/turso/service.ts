@@ -21,6 +21,7 @@ import type {
   ServiceCenterMovement,
   ServiceCenterTask,
   ServiceReport,
+  ServiceReportFile,
   Followup,
   AppSetting,
   SmsLog,
@@ -269,6 +270,7 @@ const columns = {
   ],
   service_reports: [
     "ReportID",
+    "ReportNo",
     "TicketID",
     "CustomerID",
     "InstallationID",
@@ -280,6 +282,9 @@ const columns = {
     "CustomerName",
     "CustomerDesignation",
     "CustomerSignature",
+    "Method",
+    "EngineerSignature",
+    "Details",
     "EmailTo",
     "EmailStatus",
     "EmailError",
@@ -822,6 +827,11 @@ export const dataService = {
       sql: `DELETE FROM ticket_logs WHERE ${quote("TicketID")} = ?`,
       args: [ticketId],
     });
+    await turso.execute({
+      sql: `DELETE FROM service_report_file_chunks WHERE ${quote("FileID")} IN (SELECT ${quote("FileID")} FROM service_report_files WHERE ${quote("TicketID")} = ?)`,
+      args: [ticketId],
+    });
+    await turso.execute({ sql: `DELETE FROM service_report_files WHERE ${quote("TicketID")} = ?`, args: [ticketId] });
     await turso.execute({ sql: `DELETE FROM service_reports WHERE ${quote("TicketID")} = ?`, args: [ticketId] });
     await turso.execute({ sql: `DELETE FROM followups WHERE ${quote("TicketID")} = ?`, args: [ticketId] });
     await deleteRecord("tickets", ticketId);
@@ -915,11 +925,81 @@ export const dataService = {
     const rows = await readWhere<ServiceReport>("service_reports", "TicketID", ticketId, "CreatedAt");
     return rows.at(-1);
   },
+  /**
+   * Saves the report with the next report number. The counter lives in app_settings ("report.lastNo") and only goes
+   * up, so a number is never reused even if a report is deleted. A unique index on ReportNo backs it up.
+   */
   async createServiceReport(report: ServiceReport) {
-    return insertRecord<ServiceReport>("service_reports", report);
+    const now = new Date().toISOString();
+    await turso.execute({
+      sql: `INSERT OR IGNORE INTO app_settings (${quote("SettingKey")}, ${quote("Value")}, ${quote("UpdatedBy")}, ${quote("UpdatedAt")})
+            SELECT 'report.lastNo', CAST(COALESCE(MAX(CAST(${quote("ReportNo")} AS INTEGER)), 0) AS TEXT), 'system', ? FROM service_reports WHERE ${quote("ReportNo")} <> ''`,
+      args: [now],
+    });
+    for (let attempt = 0; ; attempt++) {
+      const result = await turso.execute({
+        sql: `UPDATE app_settings SET ${quote("Value")} = CAST(CAST(${quote("Value")} AS INTEGER) + 1 AS TEXT), ${quote("UpdatedAt")} = ?
+              WHERE ${quote("SettingKey")} = 'report.lastNo' RETURNING ${quote("Value")}`,
+        args: [now],
+      });
+      report.ReportNo = String(result.rows[0]?.Value ?? "");
+      if (!report.ReportNo) throw new Error("Could not assign a report number");
+      try {
+        return await insertRecord<ServiceReport>("service_reports", report);
+      } catch (error) {
+        const clash = error instanceof Error && /UNIQUE/i.test(error.message) && /ReportNo/i.test(error.message);
+        if (!clash || attempt >= 4) throw error;
+      }
+    }
   },
   async updateServiceReport(reportId: string, patch: Partial<ServiceReport>) {
     return updateRecord<ServiceReport>("service_reports", reportId, patch);
+  },
+  /** Stores an uploaded report file. Content is kept as base64 in 256 KB chunks so no single statement gets large. */
+  async createReportFile(file: Omit<ServiceReportFile, "ChunkCount">, content: Buffer) {
+    const base64 = content.toString("base64");
+    const chunkSize = 256 * 1024;
+    const count = Math.max(1, Math.ceil(base64.length / chunkSize));
+    for (let index = 0; index < count; index++) {
+      const chunkIndex = String(index).padStart(4, "0");
+      await turso.execute({
+        sql: `INSERT INTO service_report_file_chunks (${quote("ChunkID")}, ${quote("FileID")}, ${quote("ChunkIndex")}, ${quote("Data")}) VALUES (?, ?, ?, ?)`,
+        args: [`${file.FileID}:${chunkIndex}`, file.FileID, chunkIndex, base64.slice(index * chunkSize, (index + 1) * chunkSize)],
+      });
+    }
+    const record: ServiceReportFile = { ...file, ChunkCount: String(count) };
+    const keys = Object.keys(record) as (keyof ServiceReportFile)[];
+    await turso.execute({
+      sql: `INSERT INTO service_report_files (${keys.map(quote).join(", ")}) VALUES (${keys.map(() => "?").join(", ")})`,
+      args: keys.map((key) => record[key]),
+    });
+    return record;
+  },
+  /** File details (no content) for a ticket's uploaded report, oldest first. */
+  async reportFiles(ticketId: string): Promise<ServiceReportFile[]> {
+    const result = await turso.execute({
+      sql: `SELECT * FROM service_report_files WHERE ${quote("TicketID")} = ? ORDER BY ${quote("CreatedAt")}, length(${quote("FileName")}), ${quote("FileName")}`,
+      args: [ticketId],
+    });
+    return result.rows.map((row) => ({
+      FileID: String(row.FileID ?? ""),
+      ReportID: String(row.ReportID ?? ""),
+      TicketID: String(row.TicketID ?? ""),
+      FileName: String(row.FileName ?? ""),
+      MimeType: String(row.MimeType ?? ""),
+      Size: String(row.Size ?? ""),
+      ChunkCount: String(row.ChunkCount ?? ""),
+      CreatedAt: String(row.CreatedAt ?? ""),
+    }));
+  },
+  /** Reassembles a file's content. Returns null when a chunk is missing. */
+  async reportFileContent(file: ServiceReportFile) {
+    const result = await turso.execute({
+      sql: `SELECT ${quote("Data")} FROM service_report_file_chunks WHERE ${quote("FileID")} = ? ORDER BY ${quote("ChunkIndex")}`,
+      args: [file.FileID],
+    });
+    if (result.rows.length !== Number(file.ChunkCount)) return null;
+    return Buffer.from(result.rows.map((row) => String(row.Data ?? "")).join(""), "base64");
   },
   async followups() {
     return readTable<Followup>("followups", "ClosedAt");

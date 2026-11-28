@@ -1,30 +1,132 @@
 @import "tailwindcss";
 
+/* Dark mode follows data-theme on <html>, set before paint by the script in src/app/layout.tsx. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Serviol palette: navy #19445b and teal #2dd4bf from the logo, on teal-tinted neutrals. */
+:root {
+  color-scheme: light;
+  --page: #edf3f5;
+  --surface: #ffffff;
+  --raised: #e8eff2;
+  --line: rgb(25 68 91 / 0.13);
+  --line-strong: rgb(25 68 91 / 0.26);
+  --fg: #0f2430;
+  --fg-2: #3a5260;
+  --fg-3: #5f7683;
+  --brand: #19445b;
+  --brand-hover: #0f3244;
+  --brand-soft: rgb(25 68 91 / 0.08);
+  --on-brand: #ffffff;
+  --accent: #0d9488;
+  --accent-soft: rgb(45 212 191 / 0.14);
+  --signal: #2dd4bf;
+  --signal-ink: #0f766e;
+  --positive: #15803d;
+  --warning: #b45309;
+  --negative: #dc2626;
+  --sidebar: #163d52;
+  --sidebar-fg: #e6f2f6;
+  --sidebar-muted: #9fc0cd;
+  --sidebar-hover: rgb(255 255 255 / 0.07);
+  --sidebar-active: rgb(45 212 191 / 0.16);
+  --sidebar-line: rgb(255 255 255 / 0.1);
+  --shadow: 0 1px 2px rgb(15 36 48 / 0.06), 0 1px 3px rgb(15 36 48 / 0.04);
+  --chart-1: #19445b;
+  --chart-2: #14b8a6;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0a171e;
+  --surface: #10212a;
+  --raised: #172d38;
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.17);
+  --fg: #e4eef2;
+  --fg-2: #a9bdc7;
+  --fg-3: #7f96a2;
+  --brand: #0f7d8c;
+  --brand-hover: #12919f;
+  --brand-soft: rgb(45 212 191 / 0.1);
+  --on-brand: #ffffff;
+  --accent: #2dd4bf;
+  --accent-soft: rgb(45 212 191 / 0.12);
+  --signal: #2dd4bf;
+  --signal-ink: #5eead4;
+  --positive: #4ade80;
+  --warning: #fbbf24;
+  --negative: #f87171;
+  --sidebar: #0c1c24;
+  --sidebar-fg: #e4eef2;
+  --sidebar-muted: #86a3b0;
+  --sidebar-hover: rgb(255 255 255 / 0.05);
+  --sidebar-active: rgb(45 212 191 / 0.14);
+  --sidebar-line: rgb(255 255 255 / 0.07);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  --chart-1: #7cc4e8;
+  --chart-2: #2dd4bf;
+}
+
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-  /* Neutral ramp, faintly cool to sit with the navy brand */
-  --color-page: #f6f7f9;
-  --color-surface: #ffffff;
-  --color-raised: #f0f2f5;
-  --color-line: rgb(17 24 39 / 0.08);
-  --color-line-strong: rgb(17 24 39 / 0.16);
-  --color-fg: #111827;
-  --color-fg-2: #4b5565;
-  --color-fg-3: #6b7487;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
 
-  /* Serviol navy is the one accent; teal is the signature status dot */
-  --color-brand: #19445b;
-  --color-brand-hover: #123546;
-  --color-signal: #2dd4bf;
-  --color-signal-ink: #0f766e;
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
 
-  --color-positive: #16a34a;
-  --color-warning: #b45309;
-  --color-negative: #dc2626;
+  --color-positive: var(--positive);
+  --color-warning: var(--warning);
+  --color-negative: var(--negative);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-fg: var(--sidebar-fg);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-line: var(--sidebar-line);
+
+  --shadow-card: var(--shadow);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Anything clickable shows the hand cursor (Tailwind's reset leaves buttons on the arrow). */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="switch"]:not(:disabled),
+[role="radio"]:not(:disabled),
+[role="option"],
+select:not(:disabled),
+summary,
+label:has(> input[type="checkbox"]:not(:disabled)),
+input[type="checkbox"]:not(:disabled),
+input[type="file"]:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgb(45 212 191 / 0.3);
 }
 
 html {
@@ -56,6 +158,7 @@ body {
 }
 
 .map-label {
+  background: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: 6px;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
@@ -68,6 +171,9 @@ body {
 
 [data-sonner-toaster] {
   z-index: 2147483647 !important;
+  --normal-bg: var(--surface);
+  --normal-text: var(--fg);
+  --normal-border: var(--line-strong);
 }
 
 .app-toast {

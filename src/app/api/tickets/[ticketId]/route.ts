@@ -118,7 +118,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ti
   if (closing) {
     const serviceType = patch.ServiceType ?? existing.ServiceType;
     if (serviceReportRequiredForServiceType(serviceType) && !(await dataService.serviceReportForTicket(ticketId))) {
-      return NextResponse.json({ error: "Create the service report to close this ticket." }, { status: 400 });
+      return NextResponse.json({ error: "Submit the service report to close this ticket." }, { status: 400 });
     }
     patch.CompletionDate = todayKey();
     if (patch.EngineerRemarks && !patch.Resolution) patch.Resolution = patch.EngineerRemarks;

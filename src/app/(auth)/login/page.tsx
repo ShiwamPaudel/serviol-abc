@@ -14,7 +14,8 @@ export default async function LoginPage() {
   return (
     <main className="grid min-h-dvh bg-surface lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <section className="flex flex-col px-6 py-8 sm:px-12">
-        <Image src="/serviol-logo.png" alt="Serviol" width={640} height={168} priority className="h-8 w-auto self-start" />
+        <Image src="/serviol-logo.png" alt="Serviol" width={640} height={168} priority className="h-8 w-auto self-start dark:hidden" />
+        <Image src="/serviol-logo-white.png" alt="Serviol" width={640} height={168} priority className="hidden h-8 w-auto self-start dark:block" />
         <div className="flex flex-1 items-center">
           <div className="w-full max-w-sm py-12">
             <h1 className="text-[28px] font-medium leading-tight text-fg">Sign in</h1>
@@ -29,7 +30,9 @@ export default async function LoginPage() {
         <p className="text-xs text-fg-3">{ORG_NAME}</p>
       </section>
 
-      <section className="relative hidden overflow-hidden border-l border-line bg-page lg:flex lg:items-center lg:justify-center lg:p-12">
+      <section className="relative hidden overflow-hidden bg-sidebar lg:flex lg:items-center lg:justify-center lg:p-12">
+        <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-signal/10" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-32 -left-16 size-80 rounded-full bg-signal/5" aria-hidden />
         <ReportPreview />
       </section>
     </main>
@@ -46,11 +49,11 @@ function ReportPreview() {
   ];
 
   return (
-    <div className="w-full max-w-md rotate-[-1.5deg] rounded-2xl border border-line bg-surface p-7 shadow-[0_8px_24px_rgb(0_0_0/0.06)]">
+    <div className="relative w-full max-w-md rotate-[-1.5deg] rounded-2xl border border-line bg-surface p-7 shadow-[0_24px_48px_rgb(0_0_0/0.25)]">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-xs text-fg-3">Service report</p>
-          <p className="mt-1 font-mono text-sm text-fg">SR-20261128-4Q7K</p>
+          <p className="mt-1 text-sm font-medium text-fg">No. 00128</p>
         </div>
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-2">
           <span className="size-1.5 rounded-full bg-signal" aria-hidden />

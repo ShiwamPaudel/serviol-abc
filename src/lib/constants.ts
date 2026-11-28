@@ -32,7 +32,7 @@ export const contractTypes: ContractType[] = [
 
 export const roles: UserRole[] = ["Admin", "Viewer", "Engineer"];
 
-export const deviceStatuses: DeviceStatus[] = ["Working", "Partially working", "Not working"];
+export const deviceStatuses: DeviceStatus[] = ["Working satisfactorily", "Further action required", "Referred to workshop", "Others"];
 
 export function isBreakdownServiceType(serviceType?: string) {
   return (serviceType ?? "").startsWith("Breakdown");
