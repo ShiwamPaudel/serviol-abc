@@ -4,6 +4,8 @@ import { isEngineerResigned } from "@/lib/engineers";
 import { machineLabel } from "@/lib/service-center";
 import { dataService } from "@/lib/turso/service";
 import { APP_TIME_ZONE, formatDayLong, toDateInputValue } from "@/lib/utils";
+import { isNepaliCalendar } from "@/lib/calendar-mode";
+import { adToBs, bsToAd } from "@/lib/nepali-date";
 
 export type AttendanceEngineer = {
   id: string;
@@ -45,8 +47,14 @@ export function todayInAppTimeZone() {
   return appDateFromParts(new Date());
 }
 
+/** First day of the current month: 1 Mangsir etc. in Nepali calendar mode, otherwise the 1st of the English month. */
 export function monthStartInAppTimeZone() {
   const today = todayInAppTimeZone();
+  if (isNepaliCalendar()) {
+    const bs = adToBs(today);
+    const start = bs ? bsToAd({ year: bs.year, month: bs.month, day: 1 }) : null;
+    if (start) return start;
+  }
   return `${today.slice(0, 8)}01`;
 }
 

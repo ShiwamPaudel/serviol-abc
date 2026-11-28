@@ -39,12 +39,8 @@ export const navItems: NavItem[] = [
   { href: "/settings", label: "Settings", icon: Settings, group: "Team", roles: managers },
 ];
 
-// The four most-used destinations per role, shown in the mobile bottom bar.
-const mobileTabs: Record<UserRole, string[]> = {
-  Admin: ["/dashboard", "/tickets", "/machines", "/planner"],
-  Viewer: ["/dashboard", "/tickets", "/machines", "/pms"],
-  Engineer: ["/dashboard", "/tickets", "/planner", "/attendance"],
-};
+// The four destinations in the mobile bottom bar (same for every role); everything else goes under "More".
+const mobileTabs = ["/dashboard", "/tickets", "/maps", "/service-center"];
 
 export function visibleNavItems(role?: UserRole | null) {
   return navItems.filter((item) => !item.roles || (role && item.roles.includes(role)));
@@ -52,7 +48,7 @@ export function visibleNavItems(role?: UserRole | null) {
 
 export function mobileNav(role?: UserRole | null) {
   const items = visibleNavItems(role);
-  const tabs = mobileTabs[role ?? "Engineer"] ?? mobileTabs.Engineer;
+  const tabs = mobileTabs;
   return {
     tabs: tabs.map((href) => items.find((item) => item.href === href)).filter((item): item is NavItem => Boolean(item)),
     more: items.filter((item) => !tabs.includes(item.href)),

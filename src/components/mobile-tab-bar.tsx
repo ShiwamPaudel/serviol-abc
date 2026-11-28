@@ -89,7 +89,10 @@ export function MobileTabBar({ role, userName }: { role?: UserRole; userName?: s
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={cn("flex h-full flex-col items-center justify-center gap-1 text-[11px]", active ? "font-medium text-fg" : "text-fg-3")}
+                  className={cn(
+                    "flex h-full flex-col items-center justify-center gap-1 whitespace-nowrap px-0.5 text-[11px] tracking-tight",
+                    active ? "font-medium text-fg" : "text-fg-3",
+                  )}
                 >
                   <span className="relative">
                     <item.icon className="size-5" strokeWidth={active ? 2 : 1.75} />

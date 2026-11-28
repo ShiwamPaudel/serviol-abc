@@ -43,6 +43,11 @@ function dateRange(from: string, to: string) {
   return days;
 }
 
+function weekdayOf(key: string) {
+  const date = new Date(`${key}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" }).format(date);
+}
+
 function eventLabel(events: AttendanceEvent[]) {
   if (!events.length) return "-";
   return events.map((event) => eventDescription(event)).join("; ");
@@ -168,11 +173,11 @@ export function AttendanceReport({
   function exportCsv() {
     const headers = ["Dates\\Engineer", ...visibleEngineers.map((engineer) => engineer.name)];
     const rows = days.map((date) => [
-      date,
+      formatDate(date),
       ...visibleEngineers.map((engineer) => eventLabel(eventsByCell.get(`${date}:${engineer.id}`) ?? [])),
     ]);
     const summary = [
-      ["Range", `${dateFrom} to ${dateTo}`],
+      ["Range", `${formatDate(dateFrom)} to ${formatDate(dateTo)}`],
       ["Engineers", visibleEngineers.length],
       ["Present cells", presentCells],
       ["Attendance %", `${attendancePercent}%`],
@@ -269,8 +274,9 @@ export function AttendanceReport({
             <tbody>
               {days.map((date) => (
                 <tr key={date} className="align-top">
-                  <td className="sticky left-0 z-10 border-b border-line bg-surface px-4 py-3 font-medium text-fg">
-                    {date}
+                  <td className="sticky left-0 z-10 whitespace-nowrap border-b border-line bg-surface px-4 py-3 font-medium text-fg">
+                    {formatDate(date)}
+                    <span className="block text-xs font-normal text-fg-3">{weekdayOf(date)}</span>
                   </td>
                   {visibleEngineers.map((engineer) => {
                     const cellEvents = eventsByCell.get(`${date}:${engineer.id}`) ?? [];
