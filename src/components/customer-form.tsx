@@ -6,12 +6,19 @@ import { Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Field } from "@/components/page";
 import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import { SelectNative } from "@/components/ui/select";
 import { splitEmailsClient } from "@/lib/format";
+import { districtsOf, nepalProvinces, provinceOfDistrict } from "@/lib/nepal";
 import type { Customer } from "@/types/service";
 
 const customerTypes = ["Hospital", "Laboratory", "Medical College", "Clinic", "Diagnostic Center", "Other"];
+
+const provinceOptions = nepalProvinces.map((province) => ({ value: province.name, hint: `${province.districts.length} districts` }));
+const allDistrictOptions = nepalProvinces
+  .flatMap((province) => province.districts.map((district) => ({ value: district, hint: province.name })))
+  .sort((a, b) => a.value.localeCompare(b.value));
 
 export function CustomerForm({ customer }: { customer?: Customer }) {
   const router = useRouter();
@@ -20,6 +27,10 @@ export function CustomerForm({ customer }: { customer?: Customer }) {
     const existing = splitEmailsClient(customer?.Email);
     return existing.length ? existing : [""];
   });
+  const [province, setProvince] = useState(customer?.Province ?? "");
+  const [district, setDistrict] = useState(customer?.District ?? "");
+  // With no province chosen, every district is searchable and picking one fills in its province.
+  const districtOptions = province ? districtsOf(province).map((value) => ({ value })) : allDistrictOptions;
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,7 +48,7 @@ export function CustomerForm({ customer }: { customer?: Customer }) {
       const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(data.error ?? "Could not save");
       toast.success(customer ? "Institution updated" : "Institution added");
-      router.push(customer ? "/settings#institutions" : "/machines");
+      router.push(customer ? "/settings/institutions" : "/machines");
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not save");
@@ -103,12 +114,28 @@ export function CustomerForm({ customer }: { customer?: Customer }) {
       <Field label="Address" className="md:col-span-2">
         <Input name="Address" maxLength={200} defaultValue={customer?.Address} />
       </Field>
-      <Field label="District">
-        <Input name="District" maxLength={80} defaultValue={customer?.District} />
-      </Field>
-      <Field label="Province">
-        <Input name="Province" maxLength={80} defaultValue={customer?.Province} />
-      </Field>
+      <Combobox
+        label="Province"
+        name="Province"
+        options={provinceOptions}
+        value={province}
+        placeholder="Search or select"
+        onChange={(next) => {
+          setProvince(next);
+          if (next && !districtsOf(next).includes(district)) setDistrict("");
+        }}
+      />
+      <Combobox
+        label="District"
+        name="District"
+        options={districtOptions}
+        value={district}
+        placeholder={province ? `Districts in ${province}` : "Search or select"}
+        onChange={(next) => {
+          setDistrict(next);
+          if (next && !province) setProvince(provinceOfDistrict(next));
+        }}
+      />
       <div className="flex justify-end gap-2 border-t border-line pt-4 md:col-span-2">
         <Button type="button" variant="ghost" onClick={() => router.back()}>
           Cancel

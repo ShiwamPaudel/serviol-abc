@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getDashboardMetrics, joinTicketsWithRelations } from "@/lib/data";
 import { canViewAll, isAdmin } from "@/lib/permissions";
 import { dataService } from "@/lib/turso/service";
-import { formatDate, todayKey } from "@/lib/utils";
+import { formatDate, formatDayShort, todayKey } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Dashboard" };
@@ -21,7 +21,7 @@ function shiftKey(key: string, days: number) {
 }
 
 function dayLabel(key: string) {
-  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${key}T00:00:00Z`));
+  return formatDayShort(key);
 }
 
 export default async function DashboardPage() {

@@ -4,11 +4,12 @@ import { useState } from "react";
 import { CalendarPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import { Textarea } from "@/components/ui/textarea";
+import { todayKey } from "@/lib/utils";
 
 export function LeaveRequestForm() {
-  const [leaveDate, setLeaveDate] = useState(new Date().toISOString().slice(0, 10));
+  const [leaveDate, setLeaveDate] = useState(todayKey());
   const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -41,7 +42,7 @@ export function LeaveRequestForm() {
       <div className="grid gap-3 md:grid-cols-[180px_1fr_auto] md:items-end">
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-fg-2">Leave date</span>
-          <Input type="date" value={leaveDate} onChange={(event) => setLeaveDate(event.target.value)} required />
+          <DateInput value={leaveDate} onChange={setLeaveDate} required aria-label="Leave date" />
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-fg-2">Reason</span>

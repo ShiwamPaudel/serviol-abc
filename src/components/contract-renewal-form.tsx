@@ -4,8 +4,10 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { SelectNative } from "@/components/ui/select";
+import { todayKey } from "@/lib/utils";
 import type { Customer, Machine } from "@/types/service";
 
 export function ContractRenewalForm({ customers, machines }: { customers: Customer[]; machines: Machine[] }) {
@@ -99,7 +101,7 @@ export function ContractRenewalForm({ customers, machines }: { customers: Custom
       </label>
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-medium text-fg-2">Contract start</span>
-        <Input name="contractStart" type="date" defaultValue={new Date().toISOString().slice(0, 10)} aria-label="Contract start" />
+        <DateInput name="contractStart" defaultValue={todayKey()} aria-label="Contract start" />
       </label>
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-medium text-fg-2">PMS every (days)</span>

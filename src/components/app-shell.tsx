@@ -2,11 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
+import { CalendarModeSync } from "@/components/calendar-mode-sync";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { NotificationPanel } from "@/components/notification-panel";
 import { SidebarNav } from "@/components/sidebar-nav";
 import { SignOutButton } from "@/components/sign-out-button";
 import { ORG_NAME } from "@/lib/brand";
+import { getCalendarMode } from "@/lib/calendar-mode";
 
 function Logo({ className }: { className?: string }) {
   return (
@@ -22,6 +24,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
+      <CalendarModeSync mode={getCalendarMode()} />
       <aside className="hidden border-r border-line bg-surface lg:block">
         <div className="sticky top-0 flex h-dvh flex-col">
           <Link href="/dashboard" className="flex h-16 items-center px-6">

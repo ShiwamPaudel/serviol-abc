@@ -3,7 +3,7 @@ import "server-only";
 import { isEngineerResigned } from "@/lib/engineers";
 import { machineLabel } from "@/lib/service-center";
 import { dataService } from "@/lib/turso/service";
-import { APP_TIME_ZONE, toDateInputValue } from "@/lib/utils";
+import { APP_TIME_ZONE, formatDayLong, toDateInputValue } from "@/lib/utils";
 
 export type AttendanceEngineer = {
   id: string;
@@ -56,15 +56,7 @@ export function validReportDate(value?: string | null) {
 }
 
 export function dateForReportLabel(dateInput: string, options: { weekday?: boolean } = {}) {
-  const date = new Date(`${dateInput}T00:00:00+05:45`);
-  if (Number.isNaN(date.getTime())) return dateInput;
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: APP_TIME_ZONE,
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    ...(options.weekday ? { weekday: "long" as const } : {}),
-  }).format(date);
+  return formatDayLong(dateInput, options);
 }
 
 export function eventTime(value?: string) {

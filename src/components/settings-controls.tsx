@@ -240,3 +240,68 @@ export function ManageList({
     </div>
   );
 }
+
+/** English (AD) or Nepali (BS) for every date in the app. Reloads after saving so every screen switches at once. */
+export function CalendarChoice({
+  initial,
+  canEdit,
+  previews,
+}: {
+  initial: "AD" | "BS";
+  canEdit: boolean;
+  previews: { AD: string; BS: string };
+}) {
+  const [value, setValue] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const options = [
+    { mode: "AD" as const, title: "English (AD)", detail: "Gregorian calendar" },
+    { mode: "BS" as const, title: "Nepali (BS)", detail: "Bikram Sambat calendar" },
+  ];
+
+  async function choose(mode: "AD" | "BS") {
+    if (mode === value || saving) return;
+    const previous = value;
+    setValue(mode);
+    setSaving(true);
+    try {
+      await send("/api/settings", "PATCH", { key: "calendar.nepali", value: mode === "BS" });
+      toast.success(mode === "BS" ? "Dates now show in Nepali (BS)" : "Dates now show in English (AD)");
+      window.location.reload();
+    } catch (error) {
+      setValue(previous);
+      setSaving(false);
+      toast.error(error instanceof Error ? error.message : "Could not save");
+    }
+  }
+
+  return (
+    <div role="radiogroup" aria-label="Calendar" className="grid gap-3 sm:grid-cols-2">
+      {options.map((option) => {
+        const selected = value === option.mode;
+        return (
+          <button
+            key={option.mode}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            disabled={!canEdit || saving}
+            onClick={() => choose(option.mode)}
+            className={cn(
+              "flex flex-col items-start gap-1 rounded-xl border p-4 text-left transition-colors disabled:cursor-default",
+              selected ? "border-brand bg-brand/5 ring-1 ring-brand" : "border-line hover:bg-raised disabled:hover:bg-transparent",
+            )}
+          >
+            <span className="flex w-full items-center justify-between gap-2">
+              <span className="text-sm font-medium text-fg">{option.title}</span>
+              <span className={cn("grid size-4 place-items-center rounded-full border", selected ? "border-brand" : "border-line-strong")} aria-hidden>
+                {selected ? <span className="size-2 rounded-full bg-brand" /> : null}
+              </span>
+            </span>
+            <span className="text-xs text-fg-3">{option.detail}</span>
+            <span className="mt-2 text-sm tabular text-fg-2">Today: {previews[option.mode]}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

@@ -1,5 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { isNepaliCalendar } from "@/lib/calendar-mode";
+import { adToBs, bsMonthNames, formatBs } from "@/lib/nepali-date";
 
 export const APP_TIME_ZONE = "Asia/Kathmandu";
 
@@ -7,10 +9,22 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** The Bikram Sambat date of an instant, taken on the Nepal calendar day it falls on. */
+function bsOf(date: Date) {
+  return adToBs(todayKey(date));
+}
+
+const timeFormat = new Intl.DateTimeFormat("en", { timeZone: APP_TIME_ZONE, hour: "2-digit", minute: "2-digit" });
+
+/** "28 Nov 2026", or "12 Mangsir 2083" when the Nepali calendar is on. */
 export function formatDate(value?: string | Date | null) {
   if (!value) return "Not set";
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
+  if (isNepaliCalendar()) {
+    const bs = bsOf(date);
+    if (bs) return formatBs(bs);
+  }
   return new Intl.DateTimeFormat("en", {
     timeZone: APP_TIME_ZONE,
     day: "2-digit",
@@ -23,6 +37,10 @@ export function formatDateTime(value?: string | Date | null) {
   if (!value) return "Not set";
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
+  if (isNepaliCalendar()) {
+    const bs = bsOf(date);
+    if (bs) return `${formatBs(bs)}, ${timeFormat.format(date)}`;
+  }
   return new Intl.DateTimeFormat("en", {
     timeZone: APP_TIME_ZONE,
     day: "2-digit",
@@ -30,6 +48,35 @@ export function formatDateTime(value?: string | Date | null) {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+  }).format(date);
+}
+
+/** Short day label for charts: "Nov 28", or "12 Man" in Nepali. `key` is YYYY-MM-DD. */
+export function formatDayShort(key: string) {
+  if (isNepaliCalendar()) {
+    const bs = adToBs(key);
+    if (bs) return `${bs.day} ${bsMonthNames[bs.month - 1].slice(0, 3)}`;
+  }
+  const date = new Date(`${key}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return key;
+  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" }).format(date);
+}
+
+/** Long date for report headers: "Saturday, November 28, 2026" or "Saturday, 12 Mangsir 2083". `key` is YYYY-MM-DD. */
+export function formatDayLong(key: string, options: { weekday?: boolean } = {}) {
+  const date = new Date(`${key}T00:00:00+05:45`);
+  if (Number.isNaN(date.getTime())) return key;
+  const weekday = options.weekday ? new Intl.DateTimeFormat("en-US", { timeZone: APP_TIME_ZONE, weekday: "long" }).format(date) : "";
+  if (isNepaliCalendar()) {
+    const bs = adToBs(key);
+    if (bs) return `${weekday ? `${weekday}, ` : ""}${bs.day} ${bsMonthNames[bs.month - 1]} ${bs.year}`;
+  }
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: APP_TIME_ZONE,
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    ...(options.weekday ? { weekday: "long" as const } : {}),
   }).format(date);
 }
 

@@ -8,12 +8,13 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Detail, Field } from "@/components/page";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { SelectNative } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { isBreakdownServiceType, serviceTypes } from "@/lib/constants";
 import { assignableEngineers, engineerOptionLabel } from "@/lib/engineers";
-import { cn, formatDate } from "@/lib/utils";
+import { cn, formatDate, todayKey } from "@/lib/utils";
 import type { Customer, Engineer, Machine, Ticket } from "@/types/service";
 
 const schema = z.object({
@@ -56,7 +57,7 @@ export function TicketForm({
       AssignedEngineer: ticket?.AssignedEngineer ?? "",
       AssistedBy: ticket?.AssistedBy ?? "",
       TicketStatus: ticket?.TicketStatus ?? "Pending",
-      VisitDate: ticket?.VisitDate || new Date().toISOString().slice(0, 10),
+      VisitDate: ticket?.VisitDate || todayKey(),
     },
   });
   const [customerId, setCustomerId] = useState(form.getValues("CustomerID"));
@@ -134,7 +135,7 @@ export function TicketForm({
             </SelectNative>
           </Field>
           <Field label="Visit date">
-            <Input type="date" {...form.register("VisitDate")} />
+            <DateInput value={form.watch("VisitDate") ?? ""} onChange={(value) => form.setValue("VisitDate", value, { shouldDirty: true })} aria-label="Visit date" />
           </Field>
           <Field label="Engineer">
             <SelectNative {...form.register("AssignedEngineer")}>

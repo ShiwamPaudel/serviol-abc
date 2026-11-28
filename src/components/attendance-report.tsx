@@ -5,7 +5,7 @@ import { CalendarDays, Download, FileDown } from "lucide-react";
 import { FilterField, FilterSummary, FilterToolbar, filterInputClass, filterSelectClass } from "@/components/filter-toolbar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import { SelectNative } from "@/components/ui/select";
 import { APP_TIME_ZONE, formatDate, toDateInputValue } from "@/lib/utils";
 
@@ -207,13 +207,7 @@ export function AttendanceReport({
             {canExportDailyPdf ? (
               <>
                 <FilterField label="Daily Report" className="min-w-40">
-                  <Input
-                    className={filterInputClass}
-                    type="date"
-                    value={dailyReportDate}
-                    onChange={(event) => setDailyReportDate(event.target.value)}
-                    aria-label="Daily PDF date"
-                  />
+                  <DateInput className={filterInputClass} value={dailyReportDate} onChange={setDailyReportDate} aria-label="Daily PDF date" />
                 </FilterField>
                 <Button type="button" variant="secondary" onClick={exportDailyPdf} disabled={!dailyReportDate}>
                   <FileDown className="size-4" />
@@ -229,10 +223,10 @@ export function AttendanceReport({
         }
       >
         <FilterField label="From">
-          <Input className={filterInputClass} type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} aria-label="Date from" />
+          <DateInput className={filterInputClass} value={dateFrom} onChange={setDateFrom} aria-label="Date from" />
         </FilterField>
         <FilterField label="To">
-          <Input className={filterInputClass} type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} aria-label="Date to" />
+          <DateInput className={filterInputClass} value={dateTo} onChange={setDateTo} aria-label="Date to" />
         </FilterField>
         {canChooseEngineer ? (
           <FilterField label="Engineer" className="min-w-56">

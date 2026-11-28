@@ -1,3 +1,4 @@
+import { DepartmentField } from "@/components/department-field";
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { StatusDot } from "@/components/page";
@@ -170,7 +171,7 @@ export function ServiceCenterPanel({
                     </option>
                   ))}
                 </SelectNative>
-                <Input name="department" placeholder="Department" defaultValue={movement.FromDepartment} className="h-9" aria-label="Department" />
+                <DepartmentField name="department" defaultValue={movement.FromDepartment} compact />
                 <SubmitButton size="sm" disabled={!repaired} pendingText="Deploying">
                   Deploy
                 </SubmitButton>

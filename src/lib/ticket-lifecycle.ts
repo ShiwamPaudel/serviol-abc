@@ -85,9 +85,10 @@ export async function buildServiceReportPdf(report: ServiceReport, ticket: Ticke
 
 /** Emails the report PDF to the institution and records the outcome on the report. Never throws. */
 export async function emailServiceReport(report: ServiceReport, ticket: Ticket) {
+  let recipients: string[] = [];
   try {
     const { pdf, customer, machine } = await buildServiceReportPdf(report, ticket);
-    const recipients = splitEmails(customer?.Email);
+    recipients = splitEmails(customer?.Email);
     if (!recipients.length) {
       await dataService.updateServiceReport(report.ReportID, { EmailStatus: "Skipped", EmailError: "No email on the institution", EmailTo: "" });
       return { status: "Skipped" as const, error: "No email address on this institution" };
@@ -111,7 +112,7 @@ export async function emailServiceReport(report: ServiceReport, ticket: Ticket) 
       .map((item) => (item ? `<p style="margin:0">${escapeHtml(item)}</p>` : "<br>"))
       .join("")}</div>`;
 
-    await sendEmail({
+    const sent = await sendEmail({
       to: recipients,
       subject,
       text: lines.join("\n"),
@@ -121,14 +122,14 @@ export async function emailServiceReport(report: ServiceReport, ticket: Ticket) 
     await dataService.updateServiceReport(report.ReportID, {
       EmailStatus: "Sent",
       EmailError: "",
-      EmailTo: recipients.join(", "),
+      EmailTo: sent.testMode ? `${sent.deliveredTo.join(", ")} (test mode, for ${recipients.join(", ")})` : recipients.join(", "),
       EmailSentAt: new Date().toISOString(),
     });
     return { status: "Sent" as const, recipients };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Email failed";
     await dataService
-      .updateServiceReport(report.ReportID, { EmailStatus: "Failed", EmailError: message.slice(0, 300) })
+      .updateServiceReport(report.ReportID, { EmailStatus: "Failed", EmailError: message.slice(0, 300), EmailTo: recipients.join(", ") })
       .catch(() => undefined);
     return { status: "Failed" as const, error: message };
   }

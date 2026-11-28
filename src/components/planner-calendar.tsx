@@ -7,12 +7,15 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { SelectNative } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { serviceTypes } from "@/lib/constants";
 import { assignableEngineers, engineerOptionLabel } from "@/lib/engineers";
-import { cn, addDays, formatDate, toDateInputValue } from "@/lib/utils";
+import { isNepaliCalendar } from "@/lib/calendar-mode";
+import { adToBs, bsMonthLength, bsMonthNames, bsToAd } from "@/lib/nepali-date";
+import { cn, formatDate, todayKey } from "@/lib/utils";
 import type {
   Customer,
   CustomerVisitRule,
@@ -44,18 +47,55 @@ type PlannerEvent = {
 const planStatuses: PlannerStatus[] = ["Planned", "Done", "Missed", "Cancelled"];
 const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-function monthKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+/** A month in whichever calendar is active: AD (Gregorian) or BS (Bikram Sambat). `month` is 1-12. */
+type MonthView = { year: number; month: number };
+
+const DAY_MS = 86_400_000;
+
+function isoFromUtc(ms: number) {
+  return new Date(ms).toISOString().slice(0, 10);
 }
 
-function startOfMonth(value: Date) {
-  return new Date(value.getFullYear(), value.getMonth(), 1);
+function shiftIso(iso: string, days: number) {
+  return isoFromUtc(Date.parse(`${iso}T00:00:00Z`) + days * DAY_MS);
 }
 
-function calendarDays(month: Date) {
-  const first = startOfMonth(month);
-  const start = addDays(first, -first.getDay());
-  return Array.from({ length: 42 }, (_, index) => addDays(start, index));
+function weekdayOf(iso: string) {
+  return new Date(`${iso}T00:00:00Z`).getUTCDay();
+}
+
+function currentView(nepali: boolean): MonthView {
+  const today = todayKey();
+  const bs = nepali ? adToBs(today) : null;
+  if (bs) return { year: bs.year, month: bs.month };
+  return { year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) };
+}
+
+function shiftView({ year, month }: MonthView, step: number): MonthView {
+  const index = year * 12 + (month - 1) + step;
+  return { year: Math.floor(index / 12), month: (index % 12) + 1 };
+}
+
+/** First and last AD day of the month, and its label ("November 2026" or "Mangsir 2083"). */
+function monthRange(view: MonthView, nepali: boolean) {
+  if (nepali) {
+    const start = bsToAd({ year: view.year, month: view.month, day: 1 });
+    const end = bsToAd({ year: view.year, month: view.month, day: bsMonthLength(view.year, view.month) });
+    if (start && end) return { start, end, label: `${bsMonthNames[view.month - 1]} ${view.year}` };
+  }
+  const start = isoFromUtc(Date.UTC(view.year, view.month - 1, 1));
+  const end = isoFromUtc(Date.UTC(view.year, view.month, 0));
+  const label = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${start}T00:00:00Z`));
+  return { start, end, label };
+}
+
+/** Small AD hint shown in each day cell when the calendar is Nepali, e.g. "Nov 28". */
+const adDayLabel = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+
+/** Six weeks of AD days, starting on the Sunday on or before the month's first day. */
+function calendarDays(start: string) {
+  const first = shiftIso(start, -weekdayOf(start));
+  return Array.from({ length: 42 }, (_, index) => shiftIso(first, index));
 }
 
 function eventVariant(type: PlannerEvent["type"], status: string) {
@@ -66,20 +106,20 @@ function eventVariant(type: PlannerEvent["type"], status: string) {
   return "slate";
 }
 
-function addRuleOccurrences(rule: CustomerVisitRule, month: Date, existingPlanKeys: Set<string>) {
+function addRuleOccurrences(rule: CustomerVisitRule, range: { start: string; end: string }, existingPlanKeys: Set<string>) {
   if (rule.ActiveStatus === "Inactive") return [];
   const frequency = Number(rule.FrequencyDays);
-  const start = new Date(`${rule.StartDate}T00:00:00`);
-  if (!Number.isFinite(frequency) || frequency < 1 || Number.isNaN(start.getTime())) return [];
+  if (!Number.isFinite(frequency) || frequency < 1 || !/^\d{4}-\d{2}-\d{2}$/.test(rule.StartDate ?? "")) return [];
 
-  const rangeStart = startOfMonth(month);
-  const rangeEnd = new Date(month.getFullYear(), month.getMonth() + 1, 0);
   const events: PlannerEvent[] = [];
-  let cursor = start;
-  while (cursor < rangeStart) cursor = addDays(cursor, frequency);
+  let cursor = rule.StartDate;
+  if (cursor < range.start) {
+    const gap = Math.round((Date.parse(`${range.start}T00:00:00Z`) - Date.parse(`${cursor}T00:00:00Z`)) / DAY_MS);
+    cursor = shiftIso(cursor, Math.ceil(gap / frequency) * frequency);
+  }
 
-  while (cursor <= rangeEnd) {
-    const date = toDateInputValue(cursor);
+  while (cursor <= range.end) {
+    const date = cursor;
     const dedupeKey = `${rule.CustomerID}:${date}:General Visit`;
     if (!existingPlanKeys.has(dedupeKey)) {
       events.push({
@@ -95,7 +135,7 @@ function addRuleOccurrences(rule: CustomerVisitRule, month: Date, existingPlanKe
         ruleId: rule.RuleID,
       });
     }
-    cursor = addDays(cursor, frequency);
+    cursor = shiftIso(cursor, frequency);
   }
 
   return events;
@@ -124,11 +164,13 @@ export function PlannerCalendar({
   canSeeAll?: boolean;
   currentEngineerId?: string;
 }) {
-  const today = new Date();
+  const nepali = isNepaliCalendar();
+  const today = todayKey();
   // Resigned engineers stay in the filter (to read their past plans) but take no new assignments.
   const activeEngineers = assignableEngineers(engineers);
-  const [month, setMonth] = useState(startOfMonth(today));
-  const [selectedDate, setSelectedDate] = useState(toDateInputValue(today));
+  const [view, setView] = useState<MonthView>(() => currentView(nepali));
+  const range = monthRange(view, nepali);
+  const [selectedDate, setSelectedDate] = useState(today);
   const [engineerFilter, setEngineerFilter] = useState("");
   const [planCustomer, setPlanCustomer] = useState(customers[0]?.CustomerID ?? "");
   const [planMachine, setPlanMachine] = useState("");
@@ -138,7 +180,7 @@ export function PlannerCalendar({
   const [ruleCustomer, setRuleCustomer] = useState(customers[0]?.CustomerID ?? "");
   const [ruleEngineer, setRuleEngineer] = useState("");
   const [ruleFrequency, setRuleFrequency] = useState("30");
-  const [ruleStartDate, setRuleStartDate] = useState(toDateInputValue(today));
+  const [ruleStartDate, setRuleStartDate] = useState(today);
   const [editingRuleId, setEditingRuleId] = useState("");
   const [editingFrequency, setEditingFrequency] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -198,11 +240,11 @@ export function PlannerCalendar({
         detail: ticket.TicketTitle,
         ticketId: ticket.TicketID,
       }));
-    const ruleEvents = visitRules.flatMap((rule) => addRuleOccurrences(rule, month, savedPlanKeys));
+    const ruleEvents = visitRules.flatMap((rule) => addRuleOccurrences(rule, { start: range.start, end: range.end }, savedPlanKeys));
     return [...pmsEvents, ...planEvents, ...ticketEvents, ...ruleEvents]
       .filter((event) => !visibleEngineerId || event.engineerId === visibleEngineerId)
       .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
-  }, [machineById, month, plannedVisits, pmsSchedule, tickets, visibleEngineerId, visitRules]);
+  }, [machineById, range.start, range.end, plannedVisits, pmsSchedule, tickets, visibleEngineerId, visitRules]);
 
   const eventsByDate = useMemo(() => {
     const map = new Map<string, PlannerEvent[]>();
@@ -210,6 +252,7 @@ export function PlannerCalendar({
     return map;
   }, [events]);
   const selectedEvents = eventsByDate.get(selectedDate) ?? [];
+  const monthEvents = events.filter((event) => event.date >= range.start && event.date <= range.end);
 
   function refresh() {
     window.location.reload();
@@ -345,7 +388,7 @@ export function PlannerCalendar({
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle>Calendar</CardTitle>
-              <p className="text-sm text-fg-3">{new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(month)}</p>
+              <p className="text-sm text-fg-3">{range.label}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {canSeeAll ? (
@@ -358,13 +401,13 @@ export function PlannerCalendar({
                   ))}
                 </SelectNative>
               ) : null}
-              <Button type="button" variant="secondary" size="sm" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setView((current) => shiftView(current, -1))} aria-label="Previous month">
                 <ChevronLeft className="size-4" />
               </Button>
-              <Button type="button" variant="secondary" size="sm" onClick={() => setMonth(startOfMonth(today))}>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setView(currentView(nepali))}>
                 Today
               </Button>
-              <Button type="button" variant="secondary" size="sm" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setView((current) => shiftView(current, 1))} aria-label="Next month">
                 <ChevronRight className="size-4" />
               </Button>
             </div>
@@ -376,12 +419,13 @@ export function PlannerCalendar({
                   {day}
                 </div>
               ))}
-              {calendarDays(month).map((date) => {
-                const key = toDateInputValue(date);
+              {calendarDays(range.start).map((key) => {
                 const dayEvents = eventsByDate.get(key) ?? [];
-                const isCurrentMonth = monthKey(date) === monthKey(month);
+                const isCurrentMonth = key >= range.start && key <= range.end;
                 const isSelected = key === selectedDate;
-                const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+                const weekday = weekdayOf(key);
+                const isWeekend = weekday === 0 || weekday === 6;
+                const bsDay = nepali ? adToBs(key) : null;
                 return (
                   <button
                     key={key}
@@ -394,7 +438,10 @@ export function PlannerCalendar({
                       isSelected && "ring-2 ring-inset ring-sky-400",
                     )}
                   >
-                    <span className="text-sm font-medium">{date.getDate()}</span>
+                    <span className="flex items-baseline justify-between gap-1">
+                      <span className="text-sm font-medium">{bsDay ? bsDay.day : Number(key.slice(8))}</span>
+                      {bsDay ? <span className="text-[10px] text-fg-3">{adDayLabel.format(new Date(`${key}T00:00:00Z`))}</span> : null}
+                    </span>
                     <div className="mt-2 space-y-1">
                       {dayEvents.slice(0, 3).map((event) => (
                         <span key={event.id} className="block truncate rounded-xl bg-raised px-2 py-1 text-[11px] font-medium text-fg-2">
@@ -433,7 +480,7 @@ export function PlannerCalendar({
                     </option>
                   ))}
                 </SelectNative>
-                <Input type="date" value={ruleStartDate} onChange={(event) => setRuleStartDate(event.target.value)} aria-label="Start date" />
+                <DateInput value={ruleStartDate} onChange={setRuleStartDate} aria-label="Start date" />
                 <Button type="button" onClick={createRule} disabled={isPending}>
                   <Plus className="size-4" />
                   Add
@@ -562,7 +609,7 @@ export function PlannerCalendar({
               <CardTitle>Plan a visit</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Input type="date" value={selectedDate} onChange={(event) => setSelectedDate(event.target.value)} />
+              <DateInput value={selectedDate} onChange={setSelectedDate} aria-label="Visit date" />
               <SelectNative value={planCustomer} onChange={(event) => {
                 setPlanCustomer(event.target.value);
                 setPlanMachine("");
@@ -610,15 +657,15 @@ export function PlannerCalendar({
           <CardContent className="grid grid-cols-2 gap-2 text-sm">
             <div className="rounded-lg bg-raised p-3">
               <p className="text-fg-3">PMS</p>
-              <p className="text-xl font-medium text-fg">{events.filter((event) => event.type === "PMS").length}</p>
+              <p className="text-xl font-medium text-fg">{monthEvents.filter((event) => event.type === "PMS").length}</p>
             </div>
             <div className="rounded-lg bg-raised p-3">
               <p className="text-fg-3">General</p>
-              <p className="text-xl font-medium text-fg">{events.filter((event) => event.type === "General Visit").length}</p>
+              <p className="text-xl font-medium text-fg">{monthEvents.filter((event) => event.type === "General Visit").length}</p>
             </div>
             <div className="rounded-lg bg-raised p-3">
               <p className="text-fg-3">Tickets</p>
-              <p className="text-xl font-medium text-fg">{events.filter((event) => event.type === "Ticket").length}</p>
+              <p className="text-xl font-medium text-fg">{monthEvents.filter((event) => event.type === "Ticket").length}</p>
             </div>
             <div className="rounded-lg bg-raised p-3">
               <p className="text-fg-3">Selected</p>

@@ -7,6 +7,7 @@ import { EmptyState, PageHeader } from "@/components/page";
 import { TicketExportButton, type TicketExportRow } from "@/components/ticket-export-button";
 import { TicketList } from "@/components/ticket-card";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { SelectNative } from "@/components/ui/select";
 import { contractTypes, serviceTypes } from "@/lib/constants";
@@ -152,10 +153,10 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
             </>
           ) : null}
           <FilterField label="From">
-            <Input className="h-9" type="date" name="dateFrom" defaultValue={params.dateFrom ?? ""} />
+            <DateInput className="h-9" name="dateFrom" defaultValue={params.dateFrom ?? ""} aria-label="From date" />
           </FilterField>
           <FilterField label="To">
-            <Input className="h-9" type="date" name="dateTo" defaultValue={params.dateTo ?? ""} />
+            <DateInput className="h-9" name="dateTo" defaultValue={params.dateTo ?? ""} aria-label="To date" />
           </FilterField>
         </FilterToolbar>
       </LiveFilterForm>

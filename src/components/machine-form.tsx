@@ -3,11 +3,13 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { DepartmentField } from "@/components/department-field";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { SelectNative } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { addDays, addMonths, formatDate } from "@/lib/utils";
+import { addDays, addMonths, formatDate, todayKey } from "@/lib/utils";
 import type { Customer, DeviceModel, Installation } from "@/types/service";
 
 function parseDate(value: string) {
@@ -27,7 +29,7 @@ function modelLabel(model: DeviceModel) {
 
 export function MachineForm({ customers, deviceModels }: { customers: Customer[]; deviceModels: DeviceModel[] }) {
   const router = useRouter();
-  const [installationDate, setInstallationDate] = useState(new Date().toISOString().slice(0, 10));
+  const [installationDate, setInstallationDate] = useState(todayKey());
   const [warrantyYears, setWarrantyYears] = useState("1");
   const [modelId, setModelId] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -107,10 +109,7 @@ export function MachineForm({ customers, deviceModels }: { customers: Customer[]
             ))}
           </SelectNative>
         </label>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-fg-2">Department</span>
-          <Input name="Department" placeholder="ICU, OT, Radiology" />
-        </label>
+        <DepartmentField name="Department" />
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-fg-2">Device model</span>
           <SelectNative name="ModelID" required value={modelId} onChange={(event) => setModelId(event.target.value)}>
@@ -136,13 +135,7 @@ export function MachineForm({ customers, deviceModels }: { customers: Customer[]
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-fg-2">Installation date</span>
-          <Input
-            name="InstallationDate"
-            type="date"
-            required
-            value={installationDate}
-            onChange={(event) => setInstallationDate(event.target.value)}
-          />
+          <DateInput name="InstallationDate" required value={installationDate} onChange={setInstallationDate} aria-label="Installation date" />
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-fg-2">Warranty (years)</span>

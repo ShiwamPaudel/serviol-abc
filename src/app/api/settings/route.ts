@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { isAdmin } from "@/lib/permissions";
-import { isSettingKey } from "@/lib/settings";
+import { setCalendarMode } from "@/lib/calendar-mode";
+import { isSettingKey, settingKeys } from "@/lib/settings";
 import { dataService } from "@/lib/turso/service";
 
 export async function PATCH(request: Request) {
@@ -15,5 +16,6 @@ export async function PATCH(request: Request) {
   }
 
   await dataService.saveSetting(body.key, String(body.value), session.user.name ?? session.user.email ?? "Admin");
+  if (body.key === settingKeys.calendarNepali) setCalendarMode(body.value ? "BS" : "AD");
   return NextResponse.json({ ok: true });
 }

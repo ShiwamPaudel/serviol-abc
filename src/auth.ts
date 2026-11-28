@@ -3,6 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
 import { authConfig } from "@/auth.config";
 import { verifyPassword } from "@/lib/password";
+import { loadCalendarMode } from "@/lib/settings";
 import { dataService } from "@/lib/turso/service";
 
 const credentialsSchema = z.object({
@@ -30,7 +31,7 @@ class PasswordNotConfiguredError extends CredentialsSignin {
   code = "password_not_configured";
 }
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const nextAuth = NextAuth({
   ...authConfig,
   providers: [
     Credentials({
@@ -61,3 +62,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
 });
+
+export const { handlers, signIn, signOut } = nextAuth;
+
+/**
+ * The signed-in session. Also loads the organisation's calendar setting (AD or BS) for this request,
+ * so every page and route that checks the session formats dates in the chosen calendar.
+ */
+export async function auth() {
+  const [session] = await Promise.all([nextAuth.auth(), loadCalendarMode()]);
+  return session;
+}

@@ -8,6 +8,17 @@ Next.js 16 App Router (Turbopack), React 19, TypeScript strict, Tailwind v4 (tok
 NextAuth v5 credentials with JWT sessions, Turso via `@tursodatabase/serverless`, Resend REST for email,
 Aakash SMS, `web-push`, pdfkit (standalone build), recharts (dashboard trend only), Vercel crons.
 All business dates are Asia/Kathmandu: use `todayKey()` / `formatDate()` from `src/lib/utils.ts`.
+Dates are stored as AD `YYYY-MM-DD` always. Display follows Settings > Calendar (AD or BS):
+- `src/lib/calendar-mode.ts` holds the org-wide mode. `auth()` in `src/auth.ts` loads it per request
+  (`loadCalendarMode` in `src/lib/settings.ts`), cron routes call it directly, and `<CalendarModeSync>` in the
+  app shell sets it in the browser. So any code path that formats dates must run after `auth()` or
+  `loadCalendarMode()`.
+- Format with `formatDate`, `formatDateTime`, `formatDayShort` or `formatDayLong` (`src/lib/utils.ts`), never with raw
+  `Intl.DateTimeFormat`. Take dates with `<DateInput>` (`src/components/ui/date-input.tsx`), never
+  `<input type="date">`; it submits AD in both modes.
+- BS conversion is `src/lib/nepali-date.ts` (timezone-free, using nepali-date-converter's month table, 2000-2090 BS).
+  It matches `bikram-sambat` on every day from 1944 to 2033. Libraries disagree from 2084 BS (mid-2027)
+  onwards, because those calendars aren't officially published yet. Update the package when they are.
 
 ## Data
 
@@ -44,6 +55,15 @@ All business dates are Asia/Kathmandu: use `todayKey()` / `formatDate()` from `s
 - **Deletes** (Settings) refuse while records depend on the item: an institution with machines or tickets, a
   model in use, or a machine with tickets or service center history.
 - **Engineers** are never deleted. Resigning disables their login and keeps their history.
+
+## Forms
+
+- `src/components/ui/combobox.tsx`: a searchable dropdown that only commits listed values. `pinned` options (like
+  "Others") always stay last.
+- Province/District come from `src/lib/nepal.ts` (7 provinces, 77 districts), and `parseCustomerInput` validates
+  them. Departments come from `src/lib/departments.ts` through `<DepartmentField>`; choosing "Others" asks for a typed name.
+- Settings is one route per tab under `src/app/(app)/settings/*`, sharing `layout.tsx` and `access.ts`.
+- `EMAIL_TEST_TO` redirects every email to one address (Resend's sandbox only delivers to the account owner).
 
 ## Known limits
 
