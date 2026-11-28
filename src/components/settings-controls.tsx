@@ -1,0 +1,242 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { SelectNative } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
+
+async function send(url: string, method: string, body?: unknown) {
+  const response = await fetch(url, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = (await response.json().catch(() => ({}))) as { error?: string; message?: string; ok?: boolean };
+  if (!response.ok) throw new Error(data.error || data.message || "Request failed");
+  return data;
+}
+
+export function Switch({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        "relative h-6 w-10 shrink-0 rounded-full transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
+        checked ? "bg-brand" : "bg-fg-3/35",
+      )}
+    >
+      <span className={cn("absolute left-0 top-1 size-4 rounded-full bg-white transition-transform duration-150 ease-out", checked ? "translate-x-5" : "translate-x-1")} />
+    </button>
+  );
+}
+
+export function SettingToggle({
+  settingKey,
+  initial,
+  label,
+  description,
+  canEdit,
+}: {
+  settingKey: string;
+  initial: boolean;
+  label: string;
+  description?: string;
+  canEdit: boolean;
+}) {
+  const router = useRouter();
+  const [value, setValue] = useState(initial);
+  const [saving, setSaving] = useState(false);
+
+  async function change(next: boolean) {
+    setValue(next);
+    setSaving(true);
+    try {
+      await send("/api/settings", "PATCH", { key: settingKey, value: next });
+      toast.success(`${label} ${next ? "on" : "off"}`);
+      router.refresh();
+    } catch (error) {
+      setValue(!next);
+      toast.error(error instanceof Error ? error.message : "Could not save");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="flex items-center justify-between gap-4 py-3">
+      <div className="min-w-0">
+        <p className="text-sm text-fg">{label}</p>
+        {description ? <p className="mt-0.5 text-xs text-fg-3">{description}</p> : null}
+      </div>
+      <Switch checked={value} disabled={!canEdit || saving} onChange={change} label={label} />
+    </div>
+  );
+}
+
+export function SmsTestForm() {
+  const router = useRouter();
+  const [phone, setPhone] = useState("");
+  const [sending, setSending] = useState(false);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setSending(true);
+    try {
+      const data = await send("/api/settings/sms-test", "POST", { phone });
+      toast.success("Test SMS sent", { description: data.message });
+    } catch (error) {
+      toast.error("Test SMS failed", { description: error instanceof Error ? error.message : undefined });
+    } finally {
+      setSending(false);
+      router.refresh();
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="flex gap-2">
+      <Input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="98XXXXXXXX" inputMode="tel" className="h-9" aria-label="Test number" />
+      <Button size="sm" variant="secondary" className="h-9" disabled={sending || !phone.trim()}>
+        {sending ? "Sending" : "Send test"}
+      </Button>
+    </form>
+  );
+}
+
+export function AccountForm() {
+  const router = useRouter();
+  const [saving, setSaving] = useState(false);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    setSaving(true);
+    try {
+      await send("/api/users", "POST", Object.fromEntries(form.entries()));
+      toast.success("Account created");
+      formElement.reset();
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not create account");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_120px_auto]">
+      <Input name="name" placeholder="Name" required maxLength={120} className="h-9" aria-label="Name" />
+      <Input name="email" type="email" placeholder="Email" required className="h-9" aria-label="Email" />
+      <Input name="password" type="password" placeholder="Password (8+)" required minLength={8} className="h-9" aria-label="Password" />
+      <SelectNative name="role" defaultValue="Viewer" className="h-9" aria-label="Role">
+        <option value="Viewer">Viewer</option>
+        <option value="Admin">Admin</option>
+      </SelectNative>
+      <Button size="sm" className="h-9" disabled={saving}>
+        {saving ? "Creating" : "Create"}
+      </Button>
+    </form>
+  );
+}
+
+export function AccountActiveToggle({ userId, active, canEdit }: { userId: string; active: boolean; canEdit: boolean }) {
+  const router = useRouter();
+  const [value, setValue] = useState(active);
+
+  async function change(next: boolean) {
+    setValue(next);
+    try {
+      await send(`/api/users/${userId}`, "PATCH", { active: next });
+      toast.success(next ? "Login enabled" : "Login disabled");
+      router.refresh();
+    } catch (error) {
+      setValue(!next);
+      toast.error(error instanceof Error ? error.message : "Could not update");
+    }
+  }
+
+  return <Switch checked={value} disabled={!canEdit} onChange={change} label="Login enabled" />;
+}
+
+export type ManageItem = { id: string; title: string; meta?: string };
+
+/** Searchable list with delete, and edit links when `editHref` is given. */
+export function ManageList({
+  items,
+  deleteUrl,
+  editHref,
+  noun,
+  canEdit,
+}: {
+  items: ManageItem[];
+  deleteUrl: string;
+  editHref?: string;
+  noun: string;
+  canEdit: boolean;
+}) {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [busyId, setBusyId] = useState("");
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return items.filter((item) => !q || `${item.title} ${item.meta ?? ""}`.toLowerCase().includes(q)).slice(0, 50);
+  }, [items, query]);
+
+  async function remove(item: ManageItem) {
+    if (!window.confirm(`Delete ${noun} "${item.title}"? This cannot be undone.`)) return;
+    setBusyId(item.id);
+    try {
+      await send(`${deleteUrl}/${encodeURIComponent(item.id)}`, "DELETE");
+      toast.success(`Deleted ${item.title}`);
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not delete");
+    } finally {
+      setBusyId("");
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {items.length > 6 ? (
+        <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search" className="h-9" aria-label={`Search ${noun}s`} />
+      ) : null}
+      {visible.length ? (
+        <ul className="flex flex-col divide-y divide-line rounded-lg border border-line">
+          {visible.map((item) => (
+            <li key={item.id} className="flex items-center justify-between gap-3 px-3 py-2">
+              <span className="min-w-0">
+                <span className="block truncate text-sm text-fg">{item.title}</span>
+                {item.meta ? <span className="block truncate text-xs text-fg-3">{item.meta}</span> : null}
+              </span>
+              {canEdit ? (
+                <span className="flex shrink-0 gap-1">
+                  {editHref ? (
+                    <Button asChild variant="ghost" size="sm">
+                      <Link href={editHref.replace("{id}", encodeURIComponent(item.id))}>Edit</Link>
+                    </Button>
+                  ) : null}
+                  <Button type="button" variant="ghost" size="sm" className="text-negative hover:text-negative" disabled={busyId === item.id} onClick={() => remove(item)}>
+                    {busyId === item.id ? "Deleting" : "Delete"}
+                  </Button>
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-fg-3">{items.length ? "No matches" : `No ${noun}s yet`}</p>
+      )}
+      {items.length > 50 && visible.length === 50 ? <p className="text-xs text-fg-3">Showing the first 50. Search to narrow down.</p> : null}
+    </div>
+  );
+}

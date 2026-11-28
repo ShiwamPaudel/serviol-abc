@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* Neutral ramp, faintly cool to sit with the navy brand */
+  --color-page: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-raised: #f0f2f5;
+  --color-line: rgb(17 24 39 / 0.08);
+  --color-line-strong: rgb(17 24 39 / 0.16);
+  --color-fg: #111827;
+  --color-fg-2: #4b5565;
+  --color-fg-3: #6b7487;
+
+  /* Serviol navy is the one accent; teal is the signature status dot */
+  --color-brand: #19445b;
+  --color-brand-hover: #123546;
+  --color-signal: #2dd4bf;
+  --color-signal-ink: #0f766e;
+
+  --color-positive: #16a34a;
+  --color-warning: #b45309;
+  --color-negative: #dc2626;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--color-page);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 0;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.map-label {
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+  color: var(--color-fg);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  padding: 4px 8px;
+}
+
+[data-sonner-toaster] {
+  z-index: 2147483647 !important;
+}
+
+.app-toast {
+  border-radius: 10px !important;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.08) !important;
+  font-family: var(--font-sans) !important;
+}
+
+.app-toast-title {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+.app-toast-description {
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+}
