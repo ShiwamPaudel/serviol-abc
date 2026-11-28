@@ -26,3 +26,4 @@ export const authConfig = {
     },
   },
 } satisfies NextAuthConfig;
+//Test for commit
